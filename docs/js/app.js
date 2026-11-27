@@ -14,6 +14,9 @@ window.DeadlineShieldApp = (function () {
     checkServerHealth();
 
     // Initialize modules
+    if (window.DeadlineShieldStorage && window.DeadlineShieldStorage.initCloudSync) {
+      window.DeadlineShieldStorage.initCloudSync();
+    }
     if (window.DeadlineShieldTasks) window.DeadlineShieldTasks.init();
     if (window.DeadlineShieldAiPlanner) window.DeadlineShieldAiPlanner.init();
     if (window.DeadlineShieldDashboard) window.DeadlineShieldDashboard.init();
@@ -165,35 +168,50 @@ window.DeadlineShieldApp = (function () {
 
   async function checkServerHealth() {
     const aiStatusPill = document.getElementById('headerAiStatusPill');
-    if (!aiStatusPill) return;
+    const dbStatusEl = document.getElementById('settingsDbStatus');
 
     try {
       const res = await fetch('/api/health');
       if (!res.ok) throw new Error('Health check error');
       const data = await res.json();
 
-      if (data.aiConfigured) {
+      if (dbStatusEl) {
+        if (data.dbConfigured) {
+          dbStatusEl.innerHTML = `<span style="color: var(--success); font-weight: 600;">● Connected to Supabase PostgreSQL (Cloud Active)</span>`;
+        } else {
+          dbStatusEl.innerHTML = `<span style="color: var(--primary); font-weight: 600;">● Hybrid Local Database Mode (Ready for Supabase in .env)</span>`;
+        }
+      }
+
+      if (aiStatusPill) {
+        if (data.aiConfigured) {
+          aiStatusPill.className = 'status-pill pill-ai-active';
+          aiStatusPill.innerHTML = `
+            <span class="status-indicator"></span>
+            <span>Gemini AI Connected (${data.aiModel || 'Live'})</span>
+          `;
+          aiStatusPill.title = 'Real Google Gemini AI is active and ready for breakdown plans.';
+        } else {
+          aiStatusPill.className = 'status-pill pill-ai-offline';
+          aiStatusPill.innerHTML = `
+            <span class="status-indicator"></span>
+            <span>Academic Fallback Active</span>
+          `;
+          aiStatusPill.title = 'Running in verified academic template fallback mode. Add GEMINI_API_KEY in .env for live AI.';
+        }
+      }
+    } catch (err) {
+      if (dbStatusEl) {
+        dbStatusEl.innerHTML = `<span style="color: var(--primary); font-weight: 600;">● LocalStorage Engine Active (Offline/Static Mode)</span>`;
+      }
+      if (aiStatusPill) {
         aiStatusPill.className = 'status-pill pill-ai-active';
         aiStatusPill.innerHTML = `
           <span class="status-indicator"></span>
-          <span>Gemini AI Connected (${data.aiModel || 'Live'})</span>
+          <span>Academic Shield Active</span>
         `;
-        aiStatusPill.title = 'Real Google Gemini AI is active and ready for breakdown plans.';
-      } else {
-        aiStatusPill.className = 'status-pill pill-ai-offline';
-        aiStatusPill.innerHTML = `
-          <span class="status-indicator"></span>
-          <span>Academic Fallback Active</span>
-        `;
-        aiStatusPill.title = 'Running in verified academic template fallback mode. Add GEMINI_API_KEY in .env for live AI.';
+        aiStatusPill.title = 'Client-side deterministic priority engine and academic roadmap planner are active.';
       }
-    } catch (err) {
-      aiStatusPill.className = 'status-pill pill-ai-active';
-      aiStatusPill.innerHTML = `
-        <span class="status-indicator"></span>
-        <span>Academic Shield Active</span>
-      `;
-      aiStatusPill.title = 'Client-side deterministic priority engine and academic roadmap planner are active.';
     }
   }
 

@@ -234,6 +234,12 @@
             </div>
           </div>
 
+          <!-- Smart Daily Focus: One Single Next Action (Anti-Procrastination) -->
+          <div id="dashboardDailyFocusContainer" style="margin-bottom: 1.5rem;"></div>
+
+          <!-- Deadline Risk & Workload Pressure Meter -->
+          <div id="dashboardRiskMeterContainer" style="margin-bottom: 1.5rem;"></div>
+
           <!-- Two-Column Dashboard Widgets -->
           <div class="dashboard-columns">
             <!-- Left: Today's Priority Tasks -->
@@ -445,6 +451,10 @@
                   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
                   Add Custom Step
                 </button>
+                <button class="btn btn-outline" id="aiRescheduleBtn" onclick="DeadlineShieldAiPlanner.rescheduleRemainingPlan()" title="Recalculate timeline for remaining uncompleted milestones">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+                  Reschedule Plan
+                </button>
                 <button class="btn btn-primary" id="aiSavePlanBtn">
                   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
                   Save Final Plan to Task
@@ -593,27 +603,35 @@
                 <div><strong>Track:</strong> Education & Productivity</div>
                 <div><strong>Team:</strong> Solo Innovator</div>
                 <div><strong>Developer:</strong> Devanshi Goyal</div>
-                <div><strong>Architecture:</strong> HTML5 + CSS3 + Vanilla JS frontend, Node.js + Express backend, Google Gemini API, LocalStorage persistence.</div>
+                <div><strong>Architecture:</strong> HTML5 + CSS3 + Vanilla JS, Node.js + Express backend, Supabase PostgreSQL, Google Gemini AI (3.8-Flash), Resilient LocalStorage.</div>
               </div>
 
               <hr style="margin: 1.5rem 0; border: none; border-top: 1px solid var(--border-color);">
 
               <h4 style="margin-bottom: 0.75rem;">Google Gemini AI Integration</h4>
-              <p style="font-size: 0.85rem; color: var(--text-secondary); line-height: 1.45; margin-bottom: 1rem;">
-                DeadlineShield uses Google Generative AI to break down complex academic assignments into day-by-day steps.
-                Configure your key in <code>.env</code> file:
+              <p style="font-size: 0.85rem; color: var(--text-secondary); line-height: 1.45; margin-bottom: 0.5rem;">
+                DeadlineShield uses Google Generative AI to break down complex academic assignments into actionable daily milestones.
               </p>
               <pre style="background: var(--bg-subtle); padding: 0.75rem; border-radius: var(--radius-sm); font-size: 0.8rem; overflow-x: auto; margin-bottom: 1rem;">GEMINI_API_KEY=your_key_here
-GEMINI_MODEL=gemini-1.5-flash</pre>
+GEMINI_MODEL=gemini-3.8-flash</pre>
               <button class="btn btn-sm btn-outline" onclick="DeadlineShieldApp.checkServerHealth()">
-                Re-check Gemini API Connection
+                Re-check API & Cloud Database
               </button>
             </div>
 
             <div class="dashboard-panel">
-              <h3 class="panel-title" style="margin-bottom: 1rem;">Data Management</h3>
-              <p style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 1.25rem;">
-                Manage your local deadline database stored securely inside your browser's LocalStorage.
+              <h3 class="panel-title" style="margin-bottom: 1rem;">Cloud Database (Supabase PostgreSQL)</h3>
+              <p style="font-size: 0.85rem; color: var(--text-secondary); line-height: 1.45; margin-bottom: 0.75rem;">
+                DeadlineShield supports dual-layer storage: cloud persistence via Supabase PostgreSQL, and automatic zero-crash offline LocalStorage fallback.
+              </p>
+              <div style="background: var(--bg-subtle); padding: 0.75rem; border-radius: var(--radius-sm); font-size: 0.82rem; margin-bottom: 1rem; line-height: 1.5;">
+                <div><strong>Status:</strong> <span id="settingsDbStatus">Hybrid Local / Cloud Sync Active</span></div>
+                <div style="margin-top: 0.35rem; color: var(--text-muted);">Schema ready in <code>server/db/schema.sql</code> (supports profiles, tasks, milestones, activity).</div>
+              </div>
+
+              <h3 class="panel-title" style="margin-bottom: 0.75rem;">Data Management</h3>
+              <p style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 1rem;">
+                Export or import your academic tasks as a portable JSON file, or restore default hackathon demo records.
               </p>
 
               <div style="display: flex; flex-direction: column; gap: 0.75rem;">
@@ -628,6 +646,7 @@ GEMINI_MODEL=gemini-1.5-flash</pre>
                   🔄 Reset to Hackathon Sample Data
                 </button>
               </div>
+            </div>
             </div>
           </div>
         </section>

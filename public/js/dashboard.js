@@ -90,11 +90,141 @@ window.DeadlineShieldDashboard = (function () {
 
     // Render Upcoming Deadlines List
     renderUpcomingDeadlinesList(tasksWithPriority);
+
+    // Phase 5: Render Smart Daily Focus & Deadline Risk Detection
+    renderSmartDailyFocus(tasksWithPriority);
+    renderDeadlineRiskMeter(tasksWithPriority);
   }
 
   function updateStatText(id, value) {
     const el = document.getElementById(id);
     if (el) el.textContent = value;
+  }
+
+  function renderSmartDailyFocus(tasksWithPriority) {
+    const container = document.getElementById('dashboardDailyFocusContainer');
+    if (!container) return;
+
+    const pending = tasksWithPriority.filter(t => t.status !== 'completed');
+    if (pending.length === 0) {
+      container.innerHTML = `
+        <div class="daily-focus-card focus-all-clear">
+          <div class="focus-badge-pill">🎉 Smart Daily Focus</div>
+          <h4>All Tasks Completed!</h4>
+          <p>You have zero pending deadlines right now. Enjoy your downtime or preview upcoming lecture topics.</p>
+        </div>
+      `;
+      return;
+    }
+
+    const sorted = [...pending].sort((a, b) => b.priorityInfo.score - a.priorityInfo.score);
+    const topTask = sorted[0];
+    const risk = window.DeadlineShieldPriority.calculateDeadlineRisk(topTask);
+    const p = topTask.priorityInfo;
+
+    const milestones = topTask.subtasks || [];
+    const nextMilestone = milestones.find(m => m.status !== 'completed');
+
+    container.innerHTML = `
+      <div class="daily-focus-card ${p.level === 'CRITICAL' ? 'focus-critical' : ''}">
+        <div class="focus-header">
+          <div class="focus-tag-group">
+            <span class="focus-badge-pill">🎯 Smart Daily Focus</span>
+            <span class="priority-badge ${p.badgeClass}">${p.level} PRIORITY</span>
+            <span class="risk-badge-pill ${risk.badgeClass}">${risk.riskLevel.replace('_', ' ')}</span>
+          </div>
+          <span class="focus-workload-text">Estimated Effort: <strong>${topTask.effortHours || 2}h</strong></span>
+        </div>
+
+        <div class="focus-body">
+          <h3 class="focus-task-title">${escapeHtml(topTask.title)}</h3>
+          <p class="focus-explanation">${escapeHtml(p.explanation)}</p>
+
+          ${nextMilestone ? `
+            <div class="focus-next-milestone">
+              <span class="next-step-tag">👉 Next 15-Min Action:</span>
+              <strong>${escapeHtml(nextMilestone.title)}</strong> 
+              <span class="next-step-duration">(${escapeHtml(nextMilestone.suggestedDay || 'Today')} • approx. ${escapeHtml(nextMilestone.estimatedDuration || '1h')})</span>
+            </div>
+          ` : `
+            <div class="focus-next-milestone">
+              <span class="next-step-tag">👉 Recommended Action:</span>
+              <span>${escapeHtml(risk.recommendedAction)}</span>
+            </div>
+          `}
+        </div>
+
+        <div class="focus-footer">
+          <button class="btn btn-sm btn-ai-action" onclick="DeadlineShieldTasks.openAiPlannerForTask('${topTask.id}')">
+            ⚡ Open AI Roadmap & Reschedule
+          </button>
+          <button class="btn btn-sm btn-primary" onclick="DeadlineShieldTasks.toggleComplete('${topTask.id}')">
+            ✓ Mark Done
+          </button>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderDeadlineRiskMeter(tasksWithPriority) {
+    const container = document.getElementById('dashboardRiskMeterContainer');
+    if (!container) return;
+
+    const pending = tasksWithPriority.filter(t => t.status !== 'completed');
+    if (pending.length === 0) {
+      container.innerHTML = `
+        <div class="risk-meter-box">
+          <div class="risk-meter-header">
+            <h4>Deadline Risk Detection</h4>
+            <span class="risk-status-safe">100% Safe</span>
+          </div>
+          <p class="risk-meter-desc">No deadlines at risk. Everything is resolved.</p>
+        </div>
+      `;
+      return;
+    }
+
+    let highRiskCount = 0;
+    let moderateRiskCount = 0;
+    let safeCount = 0;
+
+    pending.forEach(t => {
+      const risk = window.DeadlineShieldPriority.calculateDeadlineRisk(t);
+      if (risk.riskLevel === 'HIGH_RISK' || risk.riskLevel === 'OVERDUE') highRiskCount++;
+      else if (risk.riskLevel === 'MODERATE_RISK') moderateRiskCount++;
+      else safeCount++;
+    });
+
+    const total = pending.length;
+    const highPct = Math.round((highRiskCount / total) * 100);
+    const modPct = Math.round((moderateRiskCount / total) * 100);
+    const safePct = Math.max(0, 100 - highPct - modPct);
+
+    container.innerHTML = `
+      <div class="risk-meter-box">
+        <div class="risk-meter-header">
+          <div class="risk-title-row">
+            <span class="risk-icon">⚠️</span>
+            <h4>Deadline Risk Detection</h4>
+          </div>
+          <span class="risk-status-pill ${highRiskCount > 0 ? 'status-pill-danger' : moderateRiskCount > 0 ? 'status-pill-warning' : 'status-pill-safe'}">
+            ${highRiskCount > 0 ? `${highRiskCount} Tasks at High Risk` : moderateRiskCount > 0 ? `${moderateRiskCount} Moderate Risk` : 'All Deadlines Safe'}
+          </span>
+        </div>
+
+        <div class="risk-bar-composite">
+          <div class="risk-bar-segment segment-danger" style="width: ${highPct}%" title="${highRiskCount} High Risk (${highPct}%)"></div>
+          <div class="risk-bar-segment segment-warning" style="width: ${modPct}%" title="${moderateRiskCount} Moderate Risk (${modPct}%)"></div>
+          <div class="risk-bar-segment segment-safe" style="width: ${safePct}%" title="${safeCount} Safe (${safePct}%)"></div>
+        </div>
+
+        <div class="risk-legend">
+          <span class="legend-item"><span class="dot dot-danger"></span> High Risk: <strong>${highRiskCount}</strong></span>
+          <span class="legend-item"><span class="dot dot-warning"></span> Moderate: <strong>${moderateRiskCount}</strong></span>
+          <span class="legend-item"><span class="dot dot-safe"></span> Safe: <strong>${safeCount}</strong></span>
+        </div>
+      </div>
+    `;
   }
 
   function renderTodayPriorityTasks(tasksWithPriority) {

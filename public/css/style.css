@@ -1990,6 +1990,336 @@ button, input, select, textarea {
 .guide-card-medium { border-top: 4px solid var(--primary); }
 .guide-card-low { border-top: 4px solid var(--text-muted); }
 
+/* ==========================================================================
+   SMART DAILY FOCUS CARD (Anti-Procrastination Engine)
+   ========================================================================== */
+.daily-focus-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-left: 5px solid var(--primary);
+  border-radius: var(--radius-lg);
+  padding: 1.25rem 1.5rem;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  transition: transform var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.daily-focus-card:hover {
+  box-shadow: var(--shadow-md);
+}
+
+.daily-focus-card.focus-critical {
+  border-left-color: var(--danger);
+  background: linear-gradient(to right, var(--critical-bg), var(--bg-card) 30%);
+}
+
+.daily-focus-card.focus-all-clear {
+  border-left-color: var(--success);
+  background: linear-gradient(to right, var(--success-light), var(--bg-card) 25%);
+}
+
+.focus-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.focus-tag-group {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.focus-badge-pill {
+  background: var(--primary-light);
+  color: var(--primary);
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 0.25rem 0.65rem;
+  border-radius: 9999px;
+  border: 1px solid var(--primary-border);
+}
+
+.focus-workload-text {
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+}
+
+.focus-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.focus-task-title {
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin: 0;
+}
+
+.focus-explanation {
+  font-size: 0.88rem;
+  color: var(--text-secondary);
+  line-height: 1.45;
+  margin: 0;
+}
+
+.focus-next-milestone {
+  background: var(--bg-subtle);
+  border: 1px dashed var(--border-color);
+  border-radius: var(--radius-md);
+  padding: 0.65rem 0.85rem;
+  font-size: 0.85rem;
+  color: var(--text-primary);
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.25rem;
+}
+
+.next-step-tag {
+  color: var(--primary);
+  font-weight: 700;
+}
+
+.next-step-duration {
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}
+
+.focus-footer {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--border-subtle);
+}
+
+/* ==========================================================================
+   DEADLINE RISK DETECTION METER
+   ========================================================================== */
+.risk-meter-box {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  padding: 1.1rem 1.4rem;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.risk-meter-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.risk-title-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.risk-title-row h4 {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.risk-status-pill {
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 0.2rem 0.6rem;
+  border-radius: 9999px;
+}
+
+.status-pill-danger {
+  background: var(--critical-bg);
+  color: var(--danger);
+  border: 1px solid var(--critical-border);
+}
+
+.status-pill-warning {
+  background: var(--warning-light);
+  color: var(--warning);
+  border: 1px solid var(--warning-border);
+}
+
+.status-pill-safe {
+  background: var(--success-light);
+  color: var(--success);
+  border: 1px solid var(--success-border);
+}
+
+.risk-bar-composite {
+  width: 100%;
+  height: 10px;
+  background: var(--bg-subtle);
+  border-radius: 9999px;
+  overflow: hidden;
+  display: flex;
+}
+
+.risk-bar-segment {
+  height: 100%;
+  transition: width var(--transition-normal);
+}
+
+.segment-danger {
+  background: var(--danger);
+}
+
+.segment-warning {
+  background: var(--warning);
+}
+
+.segment-safe {
+  background: var(--success);
+}
+
+.risk-legend {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  flex-wrap: wrap;
+}
+
+.legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.dot-danger { background: var(--danger); }
+.dot-warning { background: var(--warning); }
+.dot-safe { background: var(--success); }
+
+/* Risk Badges */
+.risk-badge-pill {
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  padding: 0.15rem 0.5rem;
+  border-radius: 4px;
+  letter-spacing: 0.03em;
+}
+
+.risk-badge-critical {
+  background: var(--critical-bg);
+  color: var(--danger);
+  border: 1px solid var(--critical-border);
+}
+
+.risk-badge-high {
+  background: var(--critical-bg);
+  color: var(--danger);
+  border: 1px solid var(--critical-border);
+}
+
+.risk-badge-moderate {
+  background: var(--warning-light);
+  color: var(--warning);
+  border: 1px solid var(--warning-border);
+}
+
+.risk-badge-safe {
+  background: var(--success-light);
+  color: var(--success);
+  border: 1px solid var(--success-border);
+}
+
+/* ==========================================================================
+   AI TASK PLANNER: ENHANCED ROADMAP & ANTI-PROCRASTINATION COMPONENTS
+   ========================================================================= */
+.ai-starting-action-card {
+  background: var(--primary-light);
+  border: 1px solid var(--primary-border);
+  border-radius: var(--radius-md);
+  padding: 0.85rem 1rem;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  margin: 0.85rem 0;
+}
+
+.starting-icon {
+  font-size: 1.25rem;
+  line-height: 1;
+}
+
+.starting-text-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.starting-badge {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--primary);
+}
+
+.starting-desc {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  line-height: 1.4;
+}
+
+.ai-meta-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+}
+
+.meta-box {
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 0.7rem 0.85rem;
+  font-size: 0.82rem;
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+
+.meta-box strong {
+  color: var(--text-primary);
+  display: block;
+  margin-bottom: 0.2rem;
+  font-size: 0.8rem;
+}
+
+@media (max-width: 640px) {
+  .ai-meta-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 /* Responsive Media Queries */
 @media (max-width: 1024px) {
   .dashboard-columns {

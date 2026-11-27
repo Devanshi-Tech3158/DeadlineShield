@@ -6,6 +6,31 @@
 window.DeadlineShieldStorage = (function () {
   const STORAGE_KEY = 'deadlineshield_tasks_v1';
   const SETTINGS_KEY = 'deadlineshield_settings_v1';
+  let isCloudActive = false;
+
+  async function initCloudSync() {
+    try {
+      const res = await fetch('/api/tasks');
+      if (!res.ok) return;
+      const data = await res.json();
+      if (data && data.isCloud && Array.isArray(data.tasks)) {
+        isCloudActive = true;
+        if (data.tasks.length > 0) {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(data.tasks));
+          notifyChange();
+        }
+      }
+    } catch (e) {
+      isCloudActive = false;
+    }
+  }
+
+  function getCloudStatus() {
+    return {
+      isCloud: isCloudActive,
+      mode: isCloudActive ? 'Supabase PostgreSQL Cloud' : 'Local Storage Mode'
+    };
+  }
 
   function getSampleTasks() {
     const now = new Date();
@@ -280,6 +305,18 @@ window.DeadlineShieldStorage = (function () {
     }
 
     saveAllTasks(tasks);
+
+    if (isCloudActive) {
+      const isUpdate = existingIndex >= 0;
+      const targetUrl = isUpdate ? `/api/tasks/${taskData.id}` : '/api/tasks';
+      const targetMethod = isUpdate ? 'PUT' : 'POST';
+      fetch(targetUrl, {
+        method: targetMethod,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(taskData)
+      }).catch(err => console.warn('[Storage] Background cloud sync error:', err.message));
+    }
+
     return true;
   }
 
@@ -289,6 +326,10 @@ window.DeadlineShieldStorage = (function () {
     tasks = tasks.filter(t => t.id !== id);
     if (tasks.length !== initialLength) {
       saveAllTasks(tasks);
+      if (isCloudActive) {
+        fetch(`/api/tasks/${id}`, { method: 'DELETE' })
+          .catch(err => console.warn('[Storage] Background cloud delete error:', err.message));
+      }
       return true;
     }
     return false;
@@ -314,6 +355,15 @@ window.DeadlineShieldStorage = (function () {
     }
 
     saveAllTasks(tasks);
+
+    if (isCloudActive) {
+      fetch(`/api/tasks/${id}/status`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: task.status })
+      }).catch(err => console.warn('[Storage] Background status sync error:', err.message));
+    }
+
     return task.status;
   }
 
@@ -439,6 +489,8 @@ window.DeadlineShieldStorage = (function () {
     removeSubtask,
     resetToSampleData,
     exportDataAsJson,
-    importDataFromJson
+    importDataFromJson,
+    getCloudStatus,
+    initCloudSync
   };
 })();

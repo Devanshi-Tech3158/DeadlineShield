@@ -10,6 +10,7 @@ const cors = require('cors');
 require('dotenv').config();
 
 const breakdownRoutes = require('./routes/breakdown');
+const taskRoutes = require('./routes/tasks');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -25,6 +26,7 @@ app.use(express.static(publicDir));
 
 // API Routes
 app.use('/api', breakdownRoutes);
+app.use('/api/tasks', taskRoutes);
 
 // Single Page Fallback (serves index.html for unknown web paths)
 app.get('*', (req, res, next) => {

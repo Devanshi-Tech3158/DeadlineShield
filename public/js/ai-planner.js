@@ -8,6 +8,9 @@ window.DeadlineShieldAiPlanner = (function () {
   let activeTaskId = null;
   let currentPlan = [];
   let currentSummary = '';
+  let currentAnalysis = '';
+  let currentStartingAction = '';
+  let currentPotentialRisks = '';
   let isAiGenerated = false;
   let modelUsed = '';
   let fallbackReason = '';
@@ -185,6 +188,9 @@ window.DeadlineShieldAiPlanner = (function () {
 
       currentPlan = data.subtasks || [];
       currentSummary = data.summary || '';
+      currentAnalysis = data.analysis || '';
+      currentStartingAction = data.startingAction || '';
+      currentPotentialRisks = data.potentialRisks || '';
       isAiGenerated = data.isAiGenerated === true;
       modelUsed = data.model || 'Academic Engine';
       fallbackReason = data.fallbackReason || '';
@@ -440,12 +446,39 @@ window.DeadlineShieldAiPlanner = (function () {
         `;
       }
 
+      const startingActionHtml = currentStartingAction ? `
+        <div class="ai-starting-action-card">
+          <div class="starting-icon">⚡</div>
+          <div class="starting-text-group">
+            <span class="starting-badge">Immediate 15-Minute Action to Overcome Procrastination</span>
+            <div class="starting-desc">${escapeHtml(currentStartingAction)}</div>
+          </div>
+        </div>
+      ` : '';
+
+      const metaBoxesHtml = (currentAnalysis || currentPotentialRisks) ? `
+        <div class="ai-meta-grid">
+          ${currentAnalysis ? `
+            <div class="meta-box meta-analysis">
+              <strong>🎯 Task Complexity:</strong> <span>${escapeHtml(currentAnalysis)}</span>
+            </div>
+          ` : ''}
+          ${currentPotentialRisks ? `
+            <div class="meta-box meta-risks">
+              <strong>⚠️ Common Pitfalls:</strong> <span>${escapeHtml(currentPotentialRisks)}</span>
+            </div>
+          ` : ''}
+        </div>
+      ` : '';
+
       summaryBox.innerHTML = `
         <div class="summary-box-inner">
           ${sourceBadgeHtml}
           <div class="summary-strategy-text">
             <strong>Target Strategy:</strong> ${escapeHtml(currentSummary)}
           </div>
+          ${startingActionHtml}
+          ${metaBoxesHtml}
         </div>
       `;
     }
@@ -591,6 +624,26 @@ window.DeadlineShieldAiPlanner = (function () {
     window.DeadlineShieldApp.showToast(`Saved plan as new task "${title}"!`, 'success');
   }
 
+  function rescheduleRemainingPlan() {
+    if (!currentPlan || currentPlan.length === 0) {
+      window.DeadlineShieldApp.showToast('No active plan to reschedule.', 'warning');
+      return;
+    }
+
+    const pendingSteps = currentPlan.filter(s => s.status !== 'completed');
+    if (pendingSteps.length === 0) {
+      window.DeadlineShieldApp.showToast('All steps are already completed! Nothing to reschedule.', 'info');
+      return;
+    }
+
+    pendingSteps.forEach((step, idx) => {
+      step.suggestedDay = idx === 0 ? 'Today (Next Priority)' : `Day ${idx + 1}`;
+    });
+
+    renderSteps();
+    window.DeadlineShieldApp.showToast(`✨ Rescheduled ${pendingSteps.length} remaining steps starting with Today!`, 'success');
+  }
+
   function escapeHtml(str) {
     if (!str) return '';
     return String(str)
@@ -615,6 +668,7 @@ window.DeadlineShieldAiPlanner = (function () {
     deleteStep,
     toggleStepStatus,
     updateStepField,
-    loadDemoPreset
+    loadDemoPreset,
+    rescheduleRemainingPlan
   };
 })();

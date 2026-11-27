@@ -1,7 +1,7 @@
 /**
  * Gemini AI Service for DeadlineShield
- * Integrates with Google Generative AI SDK (@google/generative-ai)
- * Handles structured task breakdown, timeouts, and fallback generation
+ * Integrates with Google Generative AI SDK
+ * Handles structured task breakdown, analysis, starting actions, risks, and retry mechanism
  */
 
 const { GoogleGenerativeAI } = require('@google/generative-ai');
@@ -11,14 +11,20 @@ const { GoogleGenerativeAI } = require('@google/generative-ai');
  * when Gemini API key is missing, network is down, or quota is exceeded.
  */
 function generateFallbackBreakdown(task, reason = 'Gemini API not configured or unavailable') {
-  const effort = task.effortHours || 6;
+  const effort = parseFloat(task.effortHours) || 6;
   const category = (task.category || 'Assignment').toLowerCase();
   const title = task.title || 'Academic Task';
   const course = task.course ? `for ${task.course}` : '';
 
   let steps = [];
+  let analysis = `Structured academic assessment for "${title}". Estimated effort: ${effort} hours.`;
+  let startingAction = 'Spend 15 minutes reviewing requirements and organizing working files.';
+  let potentialRisks = 'Underestimating research time and leaving formatting to the last hour.';
 
   if (category.includes('exam')) {
+    analysis = `High-stakes examination preparation ${course}. Requires active recall and timed problem-solving rather than passive reading.`;
+    startingAction = 'Download the exact syllabus and list 3 high-weightage topics you feel least confident about.';
+    potentialRisks = 'Spending too much time on easy familiar topics instead of practicing difficult past problems.';
     steps = [
       {
         title: 'Review Syllabus & Exam Pattern',
@@ -50,6 +56,9 @@ function generateFallbackBreakdown(task, reason = 'Gemini API not configured or 
       }
     ];
   } else if (category.includes('project')) {
+    analysis = `Software/engineering project with interdependent components. Critical path is database schema and core CRUD logic.`;
+    startingAction = 'Open a text editor and write bullet points for the 3 main user workflows before writing any code.';
+    potentialRisks = 'Feature creep and neglecting edge-case validation until submission day.';
     steps = [
       {
         title: 'Requirements & Scope Definition',
@@ -88,6 +97,9 @@ function generateFallbackBreakdown(task, reason = 'Gemini API not configured or 
       }
     ];
   } else if (category.includes('lab')) {
+    analysis = `Experimental lab assignment requiring pre-lab theoretical derivations and verifiable test observations.`;
+    startingAction = 'Verify your local development environment or hardware simulator runs cleanly with a Hello World test.';
+    potentialRisks = 'Runtime bugs during the actual laboratory session and incomplete observation charts.';
     steps = [
       {
         title: 'Prelab Theory & Algorithm Setup',
@@ -112,6 +124,9 @@ function generateFallbackBreakdown(task, reason = 'Gemini API not configured or 
       }
     ];
   } else if (category.includes('presentation')) {
+    analysis = `Oral presentation focusing on slide clarity, narrative flow, and timed speaking delivery.`;
+    startingAction = 'Write an outline of the 5 key slides: Title, Problem, Solution, Implementation, Conclusion.';
+    potentialRisks = 'Too much text on slides and running out of time during Q&A.';
     steps = [
       {
         title: 'Outline & Content Research',
@@ -136,7 +151,7 @@ function generateFallbackBreakdown(task, reason = 'Gemini API not configured or 
       }
     ];
   } else {
-    // Standard Assignment / General Academic Task
+    // Standard Assignment
     steps = [
       {
         title: 'Understand Requirements & Outline',
@@ -162,7 +177,6 @@ function generateFallbackBreakdown(task, reason = 'Gemini API not configured or 
     ];
   }
 
-  // Format steps with generated IDs
   const subtasks = steps.map((s, idx) => ({
     id: `step-${Date.now()}-${idx + 1}`,
     stepNumber: idx + 1,
@@ -179,6 +193,9 @@ function generateFallbackBreakdown(task, reason = 'Gemini API not configured or 
     model: 'Manual Academic Template (AI Fallback)',
     fallbackReason: reason,
     summary: `Structured academic plan for "${title}" (${subtasks.length} manageable steps, approx. ${effort} hours total).`,
+    analysis,
+    startingAction,
+    potentialRisks,
     subtasks
   };
 }
@@ -196,14 +213,16 @@ async function generateAiTaskBreakdown(task) {
     );
   }
 
-  const modelName = process.env.GEMINI_MODEL || 'gemini-1.5-flash';
+  const modelName = process.env.GEMINI_MODEL || 'gemini-3.8-flash';
 
-  const systemInstruction = `You are DeadlineShield AI, an expert academic productivity coach for university and high school students.
-Your job is to break down large, stressful academic assignments, projects, exams, and lab work into 3 to 6 manageable, realistic, actionable steps.
+  const systemInstruction = `You are DeadlineShield AI, an elite academic productivity coach for students.
+Your job is to break down stressful academic assignments, projects, exams, and labs into 3 to 6 manageable, realistic daily micro-milestones.
 Requirements:
 1. Divide the work logically based on the student's deadline and estimated effort.
-2. Return ONLY a valid JSON object matching the exact schema requested. Do not include markdown code fences like \`\`\`json or commentary.
-3. Every step must have a clear title, practical description, suggestedDay (e.g. "Day 1", "Day 2", etc.), and estimatedDuration (e.g. "1.5 hours").`;
+2. Provide a 1-sentence analytical summary of the scope.
+3. Provide a concrete "startingAction" (a frictionless 15-minute starter action to overcome procrastination).
+4. Provide a "potentialRisks" warning (common student pitfalls for this category).
+5. Return ONLY a valid JSON object matching the exact schema. No markdown formatting.`;
 
   const prompt = `Please create an actionable, structured deadline protection plan for the following student task:
 
@@ -218,6 +237,9 @@ Additional Notes / Description: ${task.description || 'None provided'}
 Respond with a JSON object in this exact structure:
 {
   "summary": "Brief 1-sentence supportive strategy for the student",
+  "analysis": "Short analysis of task complexity and scope",
+  "startingAction": "Concrete immediate 15-minute action to get started",
+  "potentialRisks": "Key risks or preparation pitfalls to avoid",
   "subtasks": [
     {
       "stepNumber": 1,
@@ -232,76 +254,77 @@ Respond with a JSON object in this exact structure:
 
   try {
     const genAI = new GoogleGenerativeAI(apiKey.trim());
-    
-    // We try the configured model, and candidate fallback models
-    const candidateModels = [modelName, 'gemini-3.8-flash', 'gemini-2.5-flash', 'gemini-1.5-flash', 'gemini-2.0-flash'];
+    const candidateModels = [modelName, 'gemini-3.8-flash', 'gemini-2.5-flash', 'gemini-1.5-flash'];
     const uniqueModels = [...new Set(candidateModels)];
 
     let lastError = null;
 
+    // Retry loop across candidate models
     for (const modelToTry of uniqueModels) {
-      try {
-        const model = genAI.getGenerativeModel({
-          model: modelToTry,
-          systemInstruction,
-          generationConfig: {
-            responseMimeType: 'application/json',
-            temperature: 0.3
+      for (let attempt = 1; attempt <= 2; attempt++) {
+        try {
+          const model = genAI.getGenerativeModel({
+            model: modelToTry,
+            systemInstruction,
+            generationConfig: {
+              responseMimeType: 'application/json',
+              temperature: 0.3
+            }
+          });
+
+          const timeoutPromise = new Promise((_, reject) =>
+            setTimeout(() => reject(new Error('AI request timed out after 15 seconds')), 15000)
+          );
+
+          const resultPromise = model.generateContent(prompt);
+          const result = await Promise.race([resultPromise, timeoutPromise]);
+          const responseText = result.response.text();
+
+          let cleanedJson = responseText.trim();
+          if (cleanedJson.startsWith('```json')) {
+            cleanedJson = cleanedJson.replace(/^```json/, '').replace(/```$/, '').trim();
+          } else if (cleanedJson.startsWith('```')) {
+            cleanedJson = cleanedJson.replace(/^```/, '').replace(/```$/, '').trim();
           }
-        });
 
-        // Set a 15-second timeout
-        const timeoutPromise = new Promise((_, reject) =>
-          setTimeout(() => reject(new Error('AI request timed out after 15 seconds')), 15000)
-        );
+          const parsed = JSON.parse(cleanedJson);
 
-        const resultPromise = model.generateContent(prompt);
-        const result = await Promise.race([resultPromise, timeoutPromise]);
-        const responseText = result.response.text();
+          if (!parsed || !Array.isArray(parsed.subtasks) || parsed.subtasks.length === 0) {
+            throw new Error('AI returned an invalid subtask structure');
+          }
 
-        // Clean any accidental markdown wrap
-        let cleanedJson = responseText.trim();
-        if (cleanedJson.startsWith('```json')) {
-          cleanedJson = cleanedJson.replace(/^```json/, '').replace(/```$/, '').trim();
-        } else if (cleanedJson.startsWith('```')) {
-          cleanedJson = cleanedJson.replace(/^```/, '').replace(/```$/, '').trim();
+          const formattedSubtasks = parsed.subtasks.map((step, idx) => ({
+            id: `step-${Date.now()}-${idx + 1}`,
+            stepNumber: step.stepNumber || idx + 1,
+            title: step.title || `Step ${idx + 1}`,
+            description: step.description || 'Actionable milestone toward completion.',
+            suggestedDay: step.suggestedDay || `Day ${idx + 1}`,
+            estimatedDuration: step.estimatedDuration || `${Math.max(1, Math.round((task.effortHours || 4) / parsed.subtasks.length))} hours`,
+            status: 'pending'
+          }));
+
+          return {
+            success: true,
+            isAiGenerated: true,
+            model: modelToTry,
+            summary: parsed.summary || `AI roadmap for ${task.title}.`,
+            analysis: parsed.analysis || `Analyzed for ${task.course || 'academic'} scope.`,
+            startingAction: parsed.startingAction || 'Review assignment prompt and organize starter files.',
+            potentialRisks: parsed.potentialRisks || 'Underestimating integration and debugging time.',
+            subtasks: formattedSubtasks
+          };
+        } catch (err) {
+          lastError = err;
+          console.warn(`[DeadlineShield AI] Model "${modelToTry}" attempt ${attempt} failed:`, err.message);
+          if (attempt === 1) await new Promise(r => setTimeout(r, 600)); // brief backoff before retry
         }
-
-        const parsed = JSON.parse(cleanedJson);
-
-        if (!parsed || !Array.isArray(parsed.subtasks) || parsed.subtasks.length === 0) {
-          throw new Error('AI returned an invalid subtask structure');
-        }
-
-        const formattedSubtasks = parsed.subtasks.map((step, idx) => ({
-          id: `step-${Date.now()}-${idx + 1}`,
-          stepNumber: step.stepNumber || idx + 1,
-          title: step.title || `Step ${idx + 1}`,
-          description: step.description || 'Actionable milestone toward completion.',
-          suggestedDay: step.suggestedDay || `Day ${idx + 1}`,
-          estimatedDuration: step.estimatedDuration || `${Math.max(1, Math.round((task.effortHours || 4) / parsed.subtasks.length))} hours`,
-          status: 'pending'
-        }));
-
-        return {
-          success: true,
-          isAiGenerated: true,
-          model: modelToTry,
-          summary: parsed.summary || `AI-generated ${formattedSubtasks.length}-step roadmap for ${task.title}.`,
-          subtasks: formattedSubtasks
-        };
-      } catch (err) {
-        lastError = err;
-        console.warn(`[DeadlineShield AI] Model "${modelToTry}" attempt failed:`, err.message);
-        // Continue to try next candidate model
       }
     }
 
-    // If all models failed, fall back gracefully
-    console.error('[DeadlineShield AI] All Gemini attempts failed. Falling back to academic template.');
+    console.warn('[DeadlineShield AI] All Gemini attempts failed. Using academic fallback template.');
     return generateFallbackBreakdown(
       task,
-      `Gemini API call encountered an issue (${lastError ? lastError.message : 'Unknown error'}). A verified academic template plan has been provided.`
+      `Gemini API call encountered an issue (${lastError ? lastError.message : 'Timeout/Unavailable'}). A verified academic template plan has been provided.`
     );
   } catch (err) {
     console.error('[DeadlineShield AI] Unexpected error during AI generation:', err.message);

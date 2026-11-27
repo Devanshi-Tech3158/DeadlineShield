@@ -6,6 +6,7 @@ const express = require('express');
 const router = express.Router();
 const { validateBreakdownRequest } = require('../utils/validation');
 const { generateAiTaskBreakdown, generateFallbackBreakdown } = require('../services/gemini');
+const { isConfigured: isDbConfigured, testConnection } = require('../db/supabase');
 
 // Simple in-memory rate limiter per IP: max 20 requests per minute
 const rateLimitMap = new Map();
@@ -88,21 +89,26 @@ router.post('/breakdown', async (req, res) => {
  * GET /api/health
  * Service status and AI engine status check
  */
-router.get('/health', (req, res) => {
+router.get('/health', async (req, res) => {
   const hasApiKey = Boolean(
     process.env.GEMINI_API_KEY &&
     process.env.GEMINI_API_KEY !== 'your_gemini_api_key_here' &&
     process.env.GEMINI_API_KEY.trim().length > 0
   );
 
+  const dbConnected = isDbConfigured();
+
   res.json({
     status: 'online',
     appName: 'DeadlineShield',
-    version: '1.0.0',
+    version: '1.1.0',
     timestamp: new Date().toISOString(),
     aiConfigured: hasApiKey,
-    aiModel: process.env.GEMINI_MODEL || 'gemini-1.5-flash',
-    mode: hasApiKey ? 'Gemini AI Live Mode' : 'Academic Fallback Mode (Add GEMINI_API_KEY for live AI)'
+    aiModel: process.env.GEMINI_MODEL || 'gemini-3.8-flash',
+    aiMode: hasApiKey ? 'Gemini AI Live Mode' : 'Academic Fallback Mode',
+    dbConfigured: dbConnected,
+    dbMode: dbConnected ? 'Supabase PostgreSQL Cloud' : 'Hybrid Local Database (Ready for Supabase)',
+    environment: process.env.NODE_ENV || 'development'
   });
 });
 
