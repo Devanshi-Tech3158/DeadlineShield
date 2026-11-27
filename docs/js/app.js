@@ -264,6 +264,68 @@ window.DeadlineShieldApp = (function () {
   };
 })();
 
+// ==========================================
+// Global Data Management Handlers (Settings View)
+// ==========================================
+window.exportJsonBackup = function () {
+  try {
+    const jsonStr = window.DeadlineShieldStorage.exportDataAsJson();
+    const blob = new Blob([jsonStr], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `deadlineshield_backup_${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    window.DeadlineShieldApp.showToast('Backup JSON downloaded successfully!', 'success');
+  } catch (err) {
+    console.error('[Export Error]', err);
+    window.DeadlineShieldApp.showToast('Failed to export backup: ' + err.message, 'error');
+  }
+};
+
+window.triggerImportJson = function () {
+  const input = document.getElementById('importJsonFileInput');
+  if (input) {
+    input.click();
+  }
+};
+
+window.handleImportFile = function (event) {
+  const file = event.target.files && event.target.files[0];
+  if (!file) return;
+
+  const reader = new FileReader();
+  reader.onload = function (e) {
+    try {
+      const content = e.target.result;
+      const success = window.DeadlineShieldStorage.importDataFromJson(content);
+      if (success) {
+        window.DeadlineShieldApp.showToast('Tasks imported successfully!', 'success');
+        if (window.DeadlineShieldTasks) window.DeadlineShieldTasks.renderTasks();
+        if (window.DeadlineShieldDashboard) window.DeadlineShieldDashboard.renderDashboard();
+      } else {
+        window.DeadlineShieldApp.showToast('Failed to import: invalid JSON format', 'error');
+      }
+    } catch (err) {
+      window.DeadlineShieldApp.showToast('Import error: ' + err.message, 'error');
+    }
+    event.target.value = '';
+  };
+  reader.readAsText(file);
+};
+
+window.resetToSampleTasks = function () {
+  if (confirm('Are you sure you want to restore the default hackathon demo tasks? This will overwrite your current task list.')) {
+    window.DeadlineShieldStorage.resetToSampleData();
+    window.DeadlineShieldApp.showToast('Restored default hackathon sample tasks!', 'success');
+    if (window.DeadlineShieldTasks) window.DeadlineShieldTasks.renderTasks();
+    if (window.DeadlineShieldDashboard) window.DeadlineShieldDashboard.renderDashboard();
+  }
+};
+
 document.addEventListener('DOMContentLoaded', () => {
   window.DeadlineShieldApp.init();
 });

@@ -262,7 +262,7 @@ DeadlineShield features a normalized PostgreSQL schema designed for integrity, m
                     │ suggested_day (TEXT)    │
                     │ estimated_duration(TEXT)│
                     │ status (TEXT)           │
-                    │ step_order (INTEGER)    │
+                    │ step_number (INTEGER)   │
                     └─────────────────────────┘
 ```
 
